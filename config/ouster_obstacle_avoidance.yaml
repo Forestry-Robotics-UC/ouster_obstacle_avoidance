@@ -12,17 +12,40 @@ coast_duration:  0.0   # [s]  zero-vel pulse before handing back to controller
 sync_queue_size: 10
 
 # ── Obstacle detector ────────────────────────────────────────────────────────
+# Geometry-first: returns are classified hard-obstacle vs traversable-vegetation
+# by SHAPE (vertical extent + opacity), not by near-IR/reflectivity. No per-terrain
+# or per-luminosity tuning needed.
 detector:
   n_rows:            128
   n_cols:            1024
-
   n_sectors:         36
 
-  scan_row_min:      0
-  scan_row_max:      127
+  # Drivable vertical envelope, measured as height ABOVE LOCAL GROUND.
+  # Returns below crossable_height are driven over; returns whose whole structure
+  # is above robot_height are passed under. Only what's in between can be an obstacle.
+  crossable_height:  0.60   # [m]  set to the robot's real traversal clearance in weeds
+  robot_height:      1.20   # [m]  set to the real top of the robot
+  ground_smooth_bins: 2     # ± range-bin window for the per-sector ground estimate
 
-  nearir_veg_threshold: 2000.0
-  use_nearir_filter:    true
+  # Polar grid
+  bin_size:          0.10   # [m]
+  max_range_bins:    50     # ~5 m, matches detection radius (field/d_max)
+  min_density_hits:  3      # min in-envelope points per bin to consider it
+
+  # Geometric solidity gate (structural thresholds — light/terrain independent).
+  # A bin is a hard obstacle only if it is BOTH a real vertical surface AND a local
+  # range peak (returns concentrate at one range, unlike diffuse grass/ground).
+  min_vertical_extent: 0.15  # [m]  vertical z-spread within one bin
+  min_peak_ratio:      2.0   # bin count vs mean of neighbouring-range bins
+  local_window:        4     # ± range-bin window for the peak test
+  min_obstacle_width:  0.20  # [m]  min CONTIGUOUS width; thinner => pushable weed, ignored
+  fine_az_bins:        256   # global-azimuth resolution used to measure that width
+
+  # Near-IR vegetation veto (automatic Otsu threshold — no per-scene/time-of-day
+  # tuning). Vegetation is bright in near-IR; candidates in the bright class are
+  # vetoed. The threshold self-adjusts each frame and is EMA-smoothed.
+  use_nearir_veto:   true
+  nearir_ema_alpha:  0.10   # smoothing of the auto threshold across frames
 
 # ── Potential field ──────────────────────────────────────────────────────────
 field:
@@ -32,7 +55,7 @@ field:
   d_max:              5.00   # [m]  outer edge of field AND detection radius
 
   k_rep:              1.00   # repulsive field gain
-  k_att:              5.00   # attractive field gain toward goal
+  k_att:              2.00   # attractive gain toward goal (gated by frontal clearance²)
 
   v_max:              0.40   # [m/s]  max avoidance linear speed
   omega_max:          0.80   # [rad/s]

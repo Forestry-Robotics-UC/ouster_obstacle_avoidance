@@ -184,15 +184,28 @@ void AvoidanceNode::loadParams(
     // ── Detector ──────────────────────────────────────────────────────────────
     pnh_.param("detector/n_rows",             dp.n_rows,             128);
     pnh_.param("detector/n_cols",             dp.n_cols,             1024);
-    pnh_.param("detector/max_horiz_dist",     dp.max_horiz_dist,     1.00f);
-    pnh_.param("detector/min_z_lidar",        dp.min_z_lidar,        -0.10f);
-    pnh_.param("detector/max_z_lidar",        dp.max_z_lidar,        0.15f);
-    pnh_.param("detector/range_scale",        dp.range_scale,        0.001f);
     pnh_.param("detector/n_sectors",          dp.n_sectors,          36);
-    pnh_.param("detector/scan_row_min",       dp.scan_row_min,       40);
-    pnh_.param("detector/scan_row_max",       dp.scan_row_max,       88);
-    pnh_.param("detector/nearir_veg_threshold",dp.nearir_veg_threshold, 800.0f);
-    pnh_.param("detector/use_nearir_filter",  dp.use_nearir_filter,  false);
+
+    // Drivable vertical envelope (height above local ground).
+    pnh_.param("detector/crossable_height",   dp.crossable_height,   0.20f);
+    pnh_.param("detector/robot_height",       dp.robot_height,       1.20f);
+    pnh_.param("detector/ground_smooth_bins", dp.ground_smooth_bins, 2);
+
+    // Polar grid.
+    pnh_.param("detector/bin_size",           dp.bin_size,           0.10f);
+    pnh_.param("detector/max_range_bins",     dp.max_range_bins,     50);
+    pnh_.param("detector/min_density_hits",   dp.min_density_hits,   3);
+
+    // Geometric solidity gate.
+    pnh_.param("detector/min_vertical_extent", dp.min_vertical_extent, 0.15f);
+    pnh_.param("detector/min_peak_ratio",      dp.min_peak_ratio,      2.0f);
+    pnh_.param("detector/local_window",        dp.local_window,        4);
+    pnh_.param("detector/min_obstacle_width",  dp.min_obstacle_width,  0.20f);
+    pnh_.param("detector/fine_az_bins",        dp.fine_az_bins,        256);
+
+    // Near-IR vegetation veto (automatic threshold; on by default).
+    pnh_.param("detector/use_nearir_veto",     dp.use_nearir_veto,    true);
+    pnh_.param("detector/nearir_ema_alpha",    dp.nearir_ema_alpha,   0.10f);
 
     // ── Potential field ───────────────────────────────────────────────────────
     pnh_.param("field/d_warn",                fp.d_warn,             0.80f);

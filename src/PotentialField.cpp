@@ -17,16 +17,21 @@ PushResult PotentialField::compute(const std::vector<SectorData>& sectors, const
     PushResult result;
 
     Eigen::Vector2f rep_vec = computeRepulsiveVector(sectors);
-    
-    // Add attractive vector if goal is present
-    Eigen::Vector2f att_vec = Eigen::Vector2f::Zero();
-    if (local_goal.has_value()) {
-        Eigen::Vector2f goal_dir = local_goal.value().normalized(); // direction to goal
-        att_vec = params_.k_att * goal_dir;
-    }
-    
-    result.push_vector       = rep_vec + att_vec;
+
     result.frontal_clearance = computeFrontalClearance(sectors);
+
+    // Add attractive vector if goal is present. Gate it by frontal clearance² so the
+    // goal pull FADES as a frontal obstacle closes in — otherwise the (constant) goal
+    // term swamps repulsion and steers the robot straight into the obstacle. At the
+    // stop distance the goal has no say; avoidance takes over completely.
+    Eigen::Vector2f att_vec = Eigen::Vector2f::Zero();
+    if (local_goal.has_value() && local_goal.value().norm() > 1e-4f) {
+        const Eigen::Vector2f goal_dir = local_goal.value().normalized();
+        const float gate = result.frontal_clearance * result.frontal_clearance;
+        att_vec = params_.k_att * gate * goal_dir;
+    }
+
+    result.push_vector       = rep_vec + att_vec;
     result.urgency           = computeUrgency(rep_vec); // Urgency should be based on repulsive force only!
     result.trapped           = detectTrapped(sectors, rep_vec);
     result.cmd_vel           = buildTwist(result.push_vector,

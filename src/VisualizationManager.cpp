@@ -118,9 +118,16 @@ void VisualizationManager::publishObstacleCloud(
     sensor_msgs::PointCloud2Iterator<float>   iter_z(cloud, "z");
     sensor_msgs::PointCloud2Iterator<uint8_t> iter_rgb(cloud, "rgb");
 
+    // Non-obstacle in-envelope points (vegetation/ground returns the controller
+    // ignores) are drawn a flat static grey, so the distance colour ramp marks
+    // ONLY the hard obstacles the controller actually reacts to.
+    std_msgs::ColorRGBA grey;
+    grey.r = grey.g = grey.b = 0.45f;
+    grey.a = 0.35f;
+
     for (const auto& pt : points)
     {
-        const auto col = distanceToColor(pt.horiz_dist);
+        const auto col = pt.is_obstacle ? distanceToColor(pt.horiz_dist) : grey;
 
         *iter_x = pt.x;
         *iter_y = pt.y;

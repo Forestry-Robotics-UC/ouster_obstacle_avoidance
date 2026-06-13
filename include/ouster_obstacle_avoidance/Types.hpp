@@ -23,9 +23,11 @@ enum class AvoidanceState {
 // ─────────────────────────────────────────────
 struct ObstaclePoint {
     float x, y, z;
-    float horiz_dist;  // sqrt(x² + y²), in LiDAR frame
-    float nearir;      // raw near-IR value from nearir_image[row,col]
-    int   row, col;    // source pixel — used for nearir lookup
+    float horiz_dist;     // sqrt(x² + y²), in LiDAR frame
+    float nearir;         // raw near-IR value
+    float reflectivity;   // raw reflectivity value
+    int   sector, bin;    // polar-grid cell this point fell into
+    bool  is_obstacle;    // true ⇒ part of the hard obstacle the controller reacts to
 };
 
 // ─────────────────────────────────────────────
