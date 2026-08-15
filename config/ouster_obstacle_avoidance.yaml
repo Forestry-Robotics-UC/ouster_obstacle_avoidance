@@ -17,7 +17,7 @@ sync_queue_size: 10
 # or per-luminosity tuning needed.
 detector:
   n_rows:            128
-  n_cols:            1024
+  n_cols:            512
   n_sectors:         36
 
   # Drivable vertical envelope, measured as height ABOVE LOCAL GROUND.
